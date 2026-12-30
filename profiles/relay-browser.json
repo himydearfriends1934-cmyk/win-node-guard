@@ -17,6 +17,7 @@
   "disable_public_ipv6": false,
   "disable_windows_update": false,
   "suppress_google_updater": true,
+  "block_chrome_outbound_udp": true,
   "enforce_relay_tunnel_v2": true,
   "relay_tunnel_port": 31189,
   "relay_local_control_port": 31175,

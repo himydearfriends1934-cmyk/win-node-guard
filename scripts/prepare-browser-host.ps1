@@ -77,6 +77,12 @@ Get-ScheduledTask -TaskName 'GoogleUpdater*','GoogleUpdateTask*' -ErrorAction Si
 }
 Write-Output "[OK] GoogleUpdater 服务与计划任务已禁用"
 
+Write-Output "=== 4.5 系统内核防火墙阻断 Chrome 直连出站 UDP（防 WebRTC STUN / QUIC 泄露） ==="
+$chromeRule = "win-node-guard-block-chrome-udp"
+Get-NetFirewallRule -DisplayName $chromeRule -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue
+New-NetFirewallRule -DisplayName $chromeRule -Direction Outbound -Action Block -Protocol UDP -Program "C:\Program Files\Google\Chrome\Application\chrome.exe" -Profile Any -Enabled True -Description "Block direct outbound UDP (WebRTC STUN / QUIC / raw DNS) from Chrome to prevent host IP leaks." | Out-Null
+Write-Output "[OK] 已添加出站 UDP 阻断规则: $chromeRule"
+
 if ($DisableEdgeAutoLaunch) {
     Write-Output "=== 5. 清理 Edge 后台开机驻留以释放内存给 Chrome 档案 ==="
     $runPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'

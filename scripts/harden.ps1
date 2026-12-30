@@ -284,6 +284,25 @@ if ($cfg.suppress_google_updater) {
     }
 }
 
+if ($cfg.block_chrome_outbound_udp) {
+    $chromeCandidates = @(
+        "C:\Program Files\Google\Chrome\Application\chrome.exe",
+        "C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
+    ) | Where-Object { Test-Path -LiteralPath $_ }
+    if ($chromeCandidates.Count -eq 0) {
+        # Pre-install standard 64-bit path rule so Chrome is protected immediately after installation
+        $chromeCandidates = @("C:\Program Files\Google\Chrome\Application\chrome.exe")
+    }
+    Invoke-Step "Chrome Outbound UDP Block (Anti-WebRTC/QUIC)" "在 Windows 内核防火墙阻断 chrome.exe 直连出站 UDP（防 WebRTC STUN / QUIC 泄真 IP）" {
+        $ruleName = "win-node-guard-block-chrome-udp"
+        Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue
+        foreach ($cPath in $chromeCandidates) {
+            New-NetFirewallRule -DisplayName $ruleName -Direction Outbound -Action Block -Protocol UDP -Program $cPath -Profile Any -Enabled True -Description "Block direct outbound UDP (WebRTC STUN / QUIC / raw DNS) from Chrome to prevent host IP leaks." | Out-Null
+        }
+        Write-Output "[OK] 已在系统防火墙阻断 chrome.exe 出站 UDP（桌面直开 Chrome 亦零 WebRTC STUN 泄露）"
+    }
+}
+
 $relayEnvPath = Join-Path $cfg.relay_install_dir "config\relay.env"
 if (Test-Path -LiteralPath $relayEnvPath) {
     Invoke-Step "Relay Config ACL ($relayEnvPath)" "收敛权限仅保留 SYSTEM 与 Administrators" {

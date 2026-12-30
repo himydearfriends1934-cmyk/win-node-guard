@@ -1,11 +1,3 @@
-﻿# ==============================================================================
-# win-node-guard 一键免 Git 引导脚本 (Public Repo Bootstrap)
-# 用法 1（默认只读体检，不改系统）：
-#   irm https://raw.githubusercontent.com/himydearfriends1934-cmyk/win-node-guard/main/bootstrap.ps1 | iex
-# 用法 2（直接传参：体检 + 加固 + 对齐美西时区 + 复测）：
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/himydearfriends1934-cmyk/win-node-guard/main/bootstrap.ps1))) -All -TargetTimezone US-West
-# ==============================================================================
-
 [CmdletBinding()]
 param(
     [string]$InstallDir = "C:\win-node-guard",
@@ -37,13 +29,13 @@ $extractDir = Join-Path $tmpRoot "extract"
 
 try {
     New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
-    Write-Output ">>> 正在下载 $repoSlug ($Branch) ..."
+    Write-Output ">>> Downloading $repoSlug ($Branch) ..."
     Invoke-WebRequest -UseBasicParsing -TimeoutSec 60 -Uri $zipUrl -OutFile $zipFile
 
     Expand-Archive -LiteralPath $zipFile -DestinationPath $extractDir -Force
     $inner = Get-ChildItem -LiteralPath $extractDir -Directory | Select-Object -First 1
     if (-not $inner) {
-        throw "解压仓库 ZIP 后未找到目录"
+        throw "Failed to locate extracted repository folder."
     }
 
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
@@ -55,7 +47,7 @@ try {
         }
         Copy-Item -LiteralPath $item.FullName -Destination $dest -Recurse -Force
     }
-    Write-Output "[OK] 已更新至 $InstallDir"
+    Write-Output "[OK] Installed/updated at $InstallDir"
 } finally {
     if (Test-Path -LiteralPath $tmpRoot) {
         Remove-Item -LiteralPath $tmpRoot -Recurse -Force -ErrorAction SilentlyContinue
@@ -63,7 +55,7 @@ try {
 }
 
 if ($DownloadOnly) {
-    Write-Output "下载完成，可进入 $InstallDir 运行 .\guard.ps1 -Audit 或 .\guard.ps1 -All"
+    Write-Output "Done. Run: cd $InstallDir; .\guard.ps1 -Audit"
     return
 }
 
@@ -71,7 +63,7 @@ $guardPath = Join-Path $InstallDir "guard.ps1"
 if (-not $Audit -and -not $Harden -and -not $All) {
     & $guardPath -Audit -Profile $Profile -SaveReport
     Write-Output ""
-    Write-Output "提示：如需一键安全加固并复测，请以管理员身份运行："
+    Write-Output "Next (run as Administrator for full hardening):"
     Write-Output "  cd $InstallDir"
     Write-Output "  powershell -ExecutionPolicy Bypass -File .\guard.ps1 -All -Profile $Profile"
 } else {

@@ -15,11 +15,21 @@ def check_ps1_encoding_and_syntax() -> list[str]:
     assert ps1_files, "no .ps1 files found"
     for p in ps1_files:
         raw = p.read_bytes()
-        if not raw.startswith(b"\xef\xbb\xbf"):
-            errs.append(f"{p.relative_to(ROOT)}: missing UTF-8 BOM (required for Windows PowerShell 5.1 Chinese text)")
-        text = raw.decode("utf-8-sig")
-        if "\r\n" not in text:
-            errs.append(f"{p.relative_to(ROOT)}: expected CRLF line endings")
+        if p.name == "bootstrap.ps1":
+            # bootstrap.ps1 is piped directly into `irm ... | iex` in PS 5.1, so it MUST be pure ASCII with NO BOM
+            if raw.startswith(b"\xef\xbb\xbf"):
+                errs.append("bootstrap.ps1: MUST NOT have UTF-8 BOM (breaks `irm ... | iex` before param())")
+            try:
+                text = raw.decode("ascii")
+            except UnicodeDecodeError:
+                errs.append("bootstrap.ps1: MUST be pure ASCII for safe PS 5.1 `irm ... | iex` decoding")
+                continue
+        else:
+            if not raw.startswith(b"\xef\xbb\xbf"):
+                errs.append(f"{p.relative_to(ROOT)}: missing UTF-8 BOM (required for Windows PowerShell 5.1 Chinese text)")
+            text = raw.decode("utf-8-sig")
+            if "\r\n" not in text:
+                errs.append(f"{p.relative_to(ROOT)}: expected CRLF line endings")
         # Ensure balanced curly braces outside strings (basic sanity check)
         opens = text.count("{")
         closes = text.count("}")

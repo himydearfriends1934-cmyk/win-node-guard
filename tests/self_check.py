@@ -21,9 +21,11 @@ def check_ps1_encoding_and_syntax() -> list[str]:
                 errs.append("bootstrap.ps1: MUST NOT have UTF-8 BOM (breaks `irm ... | iex` before param())")
             try:
                 text = raw.decode("ascii")
-            except UnicodeDecodeError:
-                errs.append("bootstrap.ps1: MUST be pure ASCII for safe PS 5.1 `irm ... | iex` decoding")
+            except UnicodeDecodeError as exc:
+                errs.append(f"bootstrap.ps1: must be pure ASCII for `irm | iex` safety ({exc})")
                 continue
+            if "[CmdletBinding(" in text:
+                errs.append("bootstrap.ps1: MUST NOT use [CmdletBinding()] at top level (breaks `irm ... | iex`)")
         else:
             if not raw.startswith(b"\xef\xbb\xbf"):
                 errs.append(f"{p.relative_to(ROOT)}: missing UTF-8 BOM (required for Windows PowerShell 5.1 Chinese text)")

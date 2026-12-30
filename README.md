@@ -72,6 +72,7 @@ powershell -ExecutionPolicy Bypass -File .\guard.ps1 -All -Profile relay-browser
 
 ```text
 win-node-guard/
+├── bootstrap.ps1                     # 免 Git 一行开箱引导脚本 (irm ... | iex)
 ├── guard.ps1                         # 统一入口 (-Audit / -Harden / -All / -WhatIf)
 ├── profiles/
 │   ├── relay-browser.json            # 默认：IPROTE Win Relay + 多号养号桌面

@@ -1,4 +1,3 @@
-[CmdletBinding()]
 param(
     [string]$InstallDir = "C:\win-node-guard",
     [string]$Branch = "main",
@@ -19,6 +18,7 @@ $ProgressPreference = "SilentlyContinue"
 try {
     [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction SilentlyContinue
 } catch {}
 
 $repoSlug = "himydearfriends1934-cmyk/win-node-guard"

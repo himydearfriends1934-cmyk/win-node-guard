@@ -84,7 +84,7 @@ New-NetFirewallRule -DisplayName $chromeRule -Direction Outbound -Action Block -
 Write-Output "[OK] 已添加出站 UDP 阻断规则: $chromeRule"
 
 if ($DisableEdgeAutoLaunch) {
-    Write-Output "=== 5. 清理 Edge 后台开机驻留以释放内存给 Chrome 档案 ==="
+    Write-Output "=== 5. 清理 Edge 后台开机驻留与启动增强（不触碰 EdgeWebView2） ==="
     $runPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
     $props = Get-ItemProperty -Path $runPath -ErrorAction SilentlyContinue
     if ($props) {
@@ -93,7 +93,23 @@ if ($DisableEdgeAutoLaunch) {
             Write-Output "[OK] 已移除自启项: $($_.Name)"
         }
     }
+    $edgePol = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'
+    if (-not (Test-Path $edgePol)) { New-Item -Path $edgePol -Force | Out-Null }
+    Set-ItemProperty -Path $edgePol -Name 'StartupBoostEnabled' -Type DWord -Value 0 -ErrorAction SilentlyContinue
+    Set-ItemProperty -Path $edgePol -Name 'BackgroundModeEnabled' -Type DWord -Value 0 -ErrorAction SilentlyContinue
+    Write-Output "[OK] 已永久关闭 Edge StartupBoost 与后台驻留模式"
 }
+
+Write-Output "=== 6. 无独显 VPS RDP 渲染减负（防 dwm.exe + WUDFHost 占满单核 CPU） ==="
+$tsPol = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services'
+if (-not (Test-Path $tsPol)) { New-Item -Path $tsPol -Force | Out-Null }
+Set-ItemProperty -Path $tsPol -Name 'fEnableWddmDriver' -Type DWord -Value 0 -ErrorAction SilentlyContinue
+Set-ItemProperty -Path $tsPol -Name 'AVC444ModePreferred' -Type DWord -Value 0 -ErrorAction SilentlyContinue
+Set-ItemProperty -Path $tsPol -Name 'AVCHardwareEncodePreferred' -Type DWord -Value 0 -ErrorAction SilentlyContinue
+$wsKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations'
+Set-ItemProperty -Path $wsKey -Name 'DWMFRAMEINTERVAL' -Type DWord -Value 33 -ErrorAction SilentlyContinue
+try { Set-MpPreference -ScanAvgCPULoadFactor 20 -ErrorAction SilentlyContinue } catch {}
+Write-Output "[OK] 已关闭 RDP WDDM 软渲染驱动、限制 DWM 帧率 30FPS 并限制 Defender 后台扫描 CPU <= 20%"
 
 Write-Output "=============================================================================="
 Write-Output "  养号专机环境已就绪！下一步可在 Master 后台复制 Win Relay 一行安装命令（带 -WithTray）"
